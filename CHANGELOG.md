@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **A deepinv denoiser as a model package with stages** — `distilaide/graphs/deepinv_denoiser.model.yaml` runs the
+  denoiser on one record: the picture prepared as the training example prepares the model's input (the same pixels,
+  without the noise), the denoiser, and the restored picture; beside them the activations of the network's middle
+  layer and the frame the network saw the picture in. `examples/package_deepinv.yaml` writes it as a package
+  declaring `model_input`, `feature_map` and `output`, so an analysis reads every record inside the denoiser
+  (`matrainer.model_stages.ModelStage`, `to: feature_map`).
+
 ## [0.1.0a2] — 2026-11-26
 
 ### Changed

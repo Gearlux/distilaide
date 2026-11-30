@@ -239,6 +239,8 @@ include = ["distilaide*"]
 
 [tool.setuptools.package-data]
 distilaide = ["py.typed"]
+# The flow graphs a model package is written from (distilaide/graphs/).
+"distilaide.graphs" = ["*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

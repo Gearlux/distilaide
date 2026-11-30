@@ -142,6 +142,28 @@ Asking one to **train** is refused by name, pointing at `evaluate` — because t
 differs from deepinv's own default: a training project should not silently start from somebody else's
 weights. Add `pretrained: download` to fine-tune from the published ones.
 
+### A trained denoiser as a model package
+
+`examples/package_deepinv.yaml` writes a trained `DeepInvModel` as a model package (matrainer's `PackageModel`)
+from the graph distilaide ships, `distilaide/graphs/deepinv_denoiser.model.yaml`:
+
+```bash
+recordstream run examples/package_deepinv.yaml --checkpoint checkpoints/<the trained model>.ckpt
+```
+
+The checkpoint is a Lightning `.ckpt` or a plain state_dict (the torch backend's `model.pt`). The package prepares
+a picture as the training example does, without the noise, and declares the points an analysis may read:
+
+| stage | entry | what it is |
+|-------|-------|------------|
+| `model_input` | `model_input` | the 192×192 picture in 0..1 the network is handed (frame `model`) |
+| `feature_map` | `feature_map` | the activations of the middle layer: 64 maps of 192×192 for DnCNN (frame `model`) |
+| `output` | `restored` | the restored picture, 192×192, channels last (frame `model`) |
+
+`!class:matrainer.model_stages.ModelStage {path: runs/package/deepinv, to: feature_map}` gives every record what
+the denoiser sees halfway. The record's frames take the 192×192 grid back to the stored picture. The graph is
+written for the example's DnCNN; for another model set its `arch` and the tapped module.
+
 ## Losses and metrics
 
 Both are off-the-shelf upstream classes, registered for discovery rather than wrapped.
@@ -378,6 +400,7 @@ YAML declares.
 | `distilaide.deepinv_model` | `DeepInvModel` — the zoo wrapper, learned and classical. |
 | `distilaide.huggingface_model` | `HuggingFaceRestorationModel` — Swin2SR. |
 | `distilaide.dncnn` | The shared DnCNN spec + its five native implementations. |
+| `distilaide.graphs` | The flow graph a model package is written from: the denoiser on one record. |
 | `distilaide.torch_restoration` | The registered torch losses + torchmetrics image metrics. |
 | `distilaide.keras_restoration` | The Keras losses + metrics, and the one PSNR shim. |
 | `distilaide.cli` | `train` / `evaluate` / `predict` / `frameworks`. |

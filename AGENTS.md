@@ -159,6 +159,12 @@ Pinned in `tests/test_restorers.py` unless noted.
 
 ## Models
 
+- `distilaide/graphs/*.model.yaml` are the flow graphs a model package is written from (shipped as package data);
+  the stages are declared by the config that writes the package (`examples/package_deepinv.yaml`), never in the
+  graph. The graph prepares the picture with recordstream's ops into its own entry (`model_input`) and must give the
+  same pixels as the training example's `preprocess` without its noise; the resize writes the `model` frame
+  (`ResizeDetection(frame=)`)
+  (`tests/test_staged_package.py::test_the_picture_is_prepared_as_the_training_example_prepares_it`).
 - `DeepInvModel` (`tests/test_deepinv_model.py`) §3:
   - No work in `__init__`. It builds once into the public `restorer`, not `model` (the Lightning
     checkpoint strip would eat that name); `solidify()`, `backbone` and `forward` share the cache.

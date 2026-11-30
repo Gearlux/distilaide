@@ -1,0 +1,32 @@
+# Write a trained deepinv denoiser as a model package WITH its stages:
+#
+#   recordstream run examples/package_deepinv.yaml --checkpoint checkpoints/<the trained model>.ckpt
+#
+# Run it from the distilaide folder: `graph` is a path, read from where the run starts. `checkpoint` is the trained
+# DeepInvModel's weights: a Lightning `.ckpt` or a plain state_dict (the torch backend's `model.pt`). The graph is
+# written for the training example's model (DnCNN, 3 channels); for another, set its arch and the tapped module in
+# the graph.
+#
+# The package runs anywhere as one step (matrainer.model_package.ModelPackage), and an analysis reads it at a
+# named point (matrainer.model_stages.ModelStage):
+#
+#   - !class:matrainer.model_stages.ModelStage {path: runs/package/deepinv, to: feature_map}
+#
+# gives every record the activations of the network's middle layer (`feature_map`, 64 maps on the 192x192 grid),
+# differentiable with respect to `model_input` (matrainer.model_stages.AnalysisModel.forward). `output` is the
+# restored picture on the same grid; the record's frames take it back to the stored picture.
+checkpoint: ""
+
+runnable: !class:matrainer.model_package.PackageModel
+  graph: distilaide/graphs/deepinv_denoiser.model.yaml
+  weights:
+    flow.restore.op.model.checkpoint_path: !ref:checkpoint
+  output_dir: ./runs/package/deepinv
+  description: A deepinv denoiser with the stages an analysis reads.
+  # The graph's predict step (`restore`) says where model_input and output are, and that a restoration gives one
+  # picture per record. Written here is what the graph cannot say: what the network is handed, the frame each
+  # picture is in, and the feature map inside the network. Its `stride` is 1: DnCNN never changes the size.
+  stages:
+    model_input:  {type: Image, frame: model}
+    feature_map:  {step: restore, entry: feature_map, type: FeatureMap, frame: model, stride: 1}
+    output:       {frame: model}

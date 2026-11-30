@@ -1,0 +1,38 @@
+# A deepinv denoiser on ONE record: `image` (a picture as stored) in, `restored` (the restored picture) out.
+# Written as a model package by examples/package_deepinv.yaml, which also names its stages.
+#
+# The picture is prepared as the training example prepares the model's input (examples/train_dncnn_denoising.yaml:
+# ConvertToImage at 192x192, Scale to 0..1, ToTensor), without the noise that example adds to make its pairs, into
+# an entry of its own, `model_input`, so the stored picture stays as it was. The resize is a step of its own,
+# `resize`, which writes the mapping from the stored picture into the 192x192 one the network sees (the `model`
+# frame). The restored picture is in that frame too: DnCNN never changes the size.
+#
+# `taps` writes the activations of the network's middle layer (the `feature_map` stage): layer 10 of DnCNN's 20,
+# the ReLU after its tenth convolution, 64 channels on the 192x192 grid. There is no `raw`: the network's output
+# IS the restored picture, which `output` already holds (channels last).
+#
+# Set `flow.restore.op.model.arch` and the tapped module to the trained model's (`depth`, `nf` for a DnCNN of
+# another size: its middle layer is `restorer.nl_list.<depth / 2 - 1>`).
+flow:
+  copy:
+    op: !class:recordstream.ops.structure.CopyField {src: image, dst: model_input}
+  rgb:                                       # the picture as RGB uint8, not yet resized
+    op: !class:recordstream.ops.image.ConvertToImage {field: model_input, output: model_input, width: null, height: null}
+  resize:                                    # 192x192, the mapping written into the record's frames
+    op: !class:recordstream.ops.target.ResizeDetection {width: 192, height: 192, input_key: model_input, frame: model}
+  scale:                                     # uint8 0..255 -> float32 0..1
+    op: !class:recordstream.ops.numpy.Scale {field: model_input}
+  tensor:                                    # HWC -> CHW: what the denoiser is handed
+    op: !class:recordstream.ops.torch.ToTensor {field: model_input}
+  restore:
+    op: !class:recordstream.ops.predict.ModelPredict
+      model: !class:distilaide.deepinv_model.DeepInvModel
+        arch: dncnn
+        in_channels: 3
+        pretrained: null                     # no published weights: the package's weights are loaded into it
+        checkpoint_path: ""                  # the package fills this slot with its weights file
+      kind: restoration
+      key: model_input
+      output: restored
+      taps: {feature_map: restorer.nl_list.9}
+outputs: restore

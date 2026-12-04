@@ -164,6 +164,54 @@ a picture as the training example does, without the noise, and declares the poin
 the denoiser sees halfway. The record's frames take the 192×192 grid back to the stored picture. The graph is
 written for the example's DnCNN; for another model set its `arch` and the tapped module.
 
+### The IQ denoiser — a waveform in the same slot
+
+`IqUNet` restores a recording instead of a picture: a noisy `[N, 2, L]` tensor in (the I and Q rows as two
+channels, `L` samples), the clean one out. The batch is the restoration batch (`input_key` the noisy tensor,
+`target_key` the clean one), so the torch trainer reads it as it reads images. The recording may have any length:
+it is zero-padded to a multiple of `2**stages` and the answer is cut back. Another shape is refused.
+
+The network is a 1D U-Net: strided convolutions down, a bidirectional LSTM at the bottleneck, transposed
+convolutions up, skip connections across. It is built on first use, not in the constructor.
+
+| `IqUNet` setting | Default | What it is |
+|---|---|---|
+| `channels` | `2` | Rows of the recording: 2 for I and Q. |
+| `base_channels` | `16` | Width of the first block; each stage down doubles it. |
+| `stages` | `4` | Strided blocks down and up; the bottleneck holds `2**stages` times fewer samples. |
+| `kernel_size` | `9` | Convolution kernel in samples; must be odd. |
+| `lstm_layers` | `1` | Layers of the bidirectional LSTM at the bottleneck; `0` leaves it out. |
+| `residual` | `true` | Predict the noise and subtract it from the input, so the network starts near the identity. `false` predicts the clean recording directly. |
+| `seed` | `0` | Weight-init seed. |
+
+`IqDenoisingLoss` is the loss it trains with: a sample-domain L1 plus a multi-resolution STFT-magnitude term
+(per window length a spectral convergence and a log-magnitude L1 over the complex spectrum). The STFT term keeps
+a weak signal under the noise from being averaged away by the sample loss alone. It takes two `[N, 2, L]` tensors.
+
+| `IqDenoisingLoss` setting | Default | What it is |
+|---|---|---|
+| `fft_sizes` | `[64, 256, 1024]` | STFT window lengths in samples; the hop is a quarter of each. A window longer than the recording is skipped. |
+| `time_weight` | `1.0` | Weight of the sample-domain L1. |
+| `stft_weight` | `1.0` | Weight of the STFT term; `0` leaves it out. |
+| `eps` | `0.001` | Added under the log and the norm, so a silent stretch stays finite. |
+
+```yaml
+runnable: !class:distilaide.TorchRestorer
+model: !lazy:distilaide.IqUNet
+  base_channels: 16
+  stages: 4
+  lstm_layers: 1
+  residual: true
+loss_fn: !class:distilaide.IqDenoisingLoss
+  fft_sizes: [64, 256, 1024]
+  stft_weight: 1.0
+metrics:
+  psnr: !lazy:torchmetrics.image.PeakSignalNoiseRatio
+```
+
+Set `metrics:` as above. The default pair holds SSIM, which takes pictures only and refuses a `[N, 2, L]` tensor.
+`data_range` is the span of the clean recording's values, as for an image.
+
 ## Losses and metrics
 
 Both are off-the-shelf upstream classes, registered for discovery rather than wrapped.
@@ -400,6 +448,7 @@ YAML declares.
 | `distilaide.deepinv_model` | `DeepInvModel` — the zoo wrapper, learned and classical. |
 | `distilaide.huggingface_model` | `HuggingFaceRestorationModel` — Swin2SR. |
 | `distilaide.dncnn` | The shared DnCNN spec + its five native implementations. |
+| `distilaide.iq_denoiser` | `IqUNet` — a 1D U-Net over `[N, 2, L]` IQ recordings — and `IqDenoisingLoss`, its L1 + multi-resolution STFT loss. |
 | `distilaide.graphs` | The flow graph a model package is written from: the denoiser on one record. |
 | `distilaide.torch_restoration` | The registered torch losses + torchmetrics image metrics. |
 | `distilaide.keras_restoration` | The Keras losses + metrics, and the one PSNR shim. |

@@ -287,7 +287,7 @@ so what you are comparing is the framework). The zoo backends do better because 
 like-for-like comparison — every backend on the SAME network — is what
 [the sweep](#comparing-the-backends--the-sweep) below produces.
 
-The figures above were taken before the config was seeded, so they are ranges. It is seeded now —
+The figures above were taken before the config was seeded, so they are ranges. The config is seeded —
 see [Reproducibility](#reproducibility--what-a-seed-actually-has-to-cover) — so a repeat run
 reproduces exactly; treat the gain over the baseline, not the absolute number, as the result.
 

@@ -299,8 +299,8 @@ identity; it gets there by training.)
 
 ### Reproducibility — what a seed actually has to cover
 
-The config is **seeded**, and getting there took two knobs rather than one. Measured 2026-08-06,
-two runs of the identical `--framework torch` cell:
+The config is **seeded**, and getting there took two knobs rather than one. Two runs of the
+identical `--framework torch` cell:
 
 | what was seeded | run 1 | run 2 | spread |
 |---|---|---|---|
@@ -384,8 +384,8 @@ tracker rather than anything restoration knows about:
 matrainer sweep report csv Thu_Aug_6_2026_1 --save-dir ./runs --all
 ```
 
-Verified 2026-08-06 against MLflow, `--tracker mlflow --epochs 5` — **11/11 FINISHED**, every row
-carrying `val/psnr`, `val/mse` and `val/loss`, with the config seeded:
+One sweep against MLflow, `--tracker mlflow --epochs 5` — **11/11 FINISHED**, every row carrying
+`val/psnr`, `val/mse` and `val/loss`, with the config seeded:
 
 | run | val PSNR | val MSE | train PSNR | sec |
 |---|---|---|---|---|

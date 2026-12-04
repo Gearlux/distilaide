@@ -587,6 +587,8 @@ checkout.
   mean squared error — no scatter — so the keras row runs on whichever engine is bound.
 * The report is NOT here: `matrainer.sweep` owns naming the experiment and reading it back, because
   both are queries against a tracker (matrainer's `docs/architecture.md` record 8).
+* The table in the README's sweep section is the `--tracker mlflow --epochs 5` sweep of 2026-08-06, read from
+  MLflow with the config seeded: 11/11 FINISHED.
 
 ### Example
 

@@ -225,7 +225,7 @@ Pinned in `tests/test_restorers.py` unless a rule names another file.
 - The framework axis is the training engines: one module per engine, as the table in "Structure" lists them. A new
   engine joins the list; it never replaces one.
 - Each release raises every workspace floor, core and extras, to the newest release and runs the suite there; a
-  dependent's next release raises its `distilaide>=` the same way (2026-11-26).
+  dependent's next release raises its `distilaide>=` the same way.
 
 ## Working on it
 

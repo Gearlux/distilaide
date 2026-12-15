@@ -14,8 +14,8 @@ All notable changes to this project are documented here. The format follows
   answers as it did.
 
 ### Added
-- **The wheel on PyPI tells a coding agent how to use distilaide.** It carries the README and the docs pages as an agent
-  skill, at `distilaide/.agents/skills/distilaide/` in the installed package.
+- **The wheel on PyPI tells a coding agent how to use distilaide.** It carries the README as an agent skill, at
+  `distilaide/.agents/skills/distilaide/` in the installed package.
 - **A JAX or MLX training keeps its model** — `JaxRestorer` and `MlxRestorer` write
   `model.safetensors` into their `checkpoint_dir` after the last epoch, and `FlaxDnCNN` and `MlxDnCNN` read it back
   through `checkpoint_path`. `distilaide[jax]` installs `safetensors`.

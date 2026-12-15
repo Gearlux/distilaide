@@ -21,7 +21,7 @@ from loggair import get_logger
 # `distilaide._tensorflow` pins KERAS_BACKEND=tensorflow BEFORE importing keras; importing `tf`
 # through it keeps that ordering in one place.
 from distilaide._tensorflow import tf
-from distilaide.dncnn.spec import DEPTH, INPUT_SHAPE, KERNEL_SIZE, WIDTH, trainable_parameter_count
+from distilaide.dncnn.spec import BATCH_NORM_UPDATE, DEPTH, INPUT_SHAPE, KERNEL_SIZE, WIDTH, trainable_parameter_count
 
 logger = get_logger(__name__)
 
@@ -66,11 +66,10 @@ class _DnCNN(tf.Module):
         width: int,
         kernel_size: int,
         seed: int,
-        momentum: float = 0.99,
     ) -> None:
         super().__init__(name="distilaide_dncnn")
         self.depth = depth
-        self.momentum = momentum
+        self.momentum = 1.0 - BATCH_NORM_UPDATE
         self.kernels: List[Any] = []
         self.biases: List[Any] = []
         # Batch norm lives on the BODY layers only — indices 1 .. depth-2 — so these lists are

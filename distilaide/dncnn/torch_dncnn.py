@@ -14,7 +14,7 @@ import torch.nn as nn
 from confluid import configurable
 from loggair import get_logger
 
-from distilaide.dncnn.spec import DEPTH, INPUT_SHAPE, KERNEL_SIZE, WIDTH, trainable_parameter_count
+from distilaide.dncnn.spec import BATCH_NORM_UPDATE, DEPTH, INPUT_SHAPE, KERNEL_SIZE, WIDTH, trainable_parameter_count
 
 logger = get_logger(__name__)
 
@@ -83,7 +83,7 @@ class TorchDnCNN(nn.Module):
                 # the five-way parameter match.
                 layers += [
                     nn.Conv2d(self.width, self.width, k, padding=pad),
-                    nn.BatchNorm2d(self.width),
+                    nn.BatchNorm2d(self.width, momentum=BATCH_NORM_UPDATE),
                     nn.ReLU(inplace=True),
                 ]
             # Tail: back to the input's channel count. It predicts the NOISE.

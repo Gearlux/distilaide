@@ -22,7 +22,7 @@ from loggair import get_logger
 from matrainer.jax.checkpoint import load_weights
 from matrainer.uri import ModelRef, file_model_ref
 
-from distilaide.dncnn.spec import DEPTH, INPUT_SHAPE, KERNEL_SIZE, WIDTH, trainable_parameter_count
+from distilaide.dncnn.spec import BATCH_NORM_UPDATE, DEPTH, INPUT_SHAPE, KERNEL_SIZE, WIDTH, trainable_parameter_count
 
 logger = get_logger(__name__)
 
@@ -41,7 +41,7 @@ class _DnCNN(nnx.Module):
         norms = []
         for _ in range(depth - 2):
             convs.append(nnx.Conv(width, width, kernel, padding="SAME", rngs=rngs))
-            norms.append(nnx.BatchNorm(width, rngs=rngs))
+            norms.append(nnx.BatchNorm(width, momentum=1.0 - BATCH_NORM_UPDATE, rngs=rngs))
         convs.append(nnx.Conv(width, in_channels, kernel, padding="SAME", rngs=rngs))
         self.convs = nnx.List(convs)
         self.norms = nnx.List(norms)

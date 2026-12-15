@@ -61,6 +61,7 @@ was written first.
 from typing import Tuple
 
 __all__ = [
+    "BATCH_NORM_UPDATE",
     "DEPTH",
     "INPUT_SHAPE",
     "KERNEL_SIZE",
@@ -75,6 +76,12 @@ DEPTH: int = 8
 
 #: Feature channels in every hidden layer. The paper uses 64.
 WIDTH: int = 32
+
+#: The share of a batch that goes into batch norm's running averages at each training step; a trained network is scored
+#: and used with those. A tenth is torch's and MLX's default, written out because every engine has its own: Keras and
+#: flax take a hundredth, which leaves a short training's averages near their start. They name the share KEPT
+#: (``1 - this``).
+BATCH_NORM_UPDATE: float = 0.1
 
 #: Square conv kernel, ``padding="same"`` so the spatial size never changes.
 KERNEL_SIZE: int = 3

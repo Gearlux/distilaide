@@ -22,7 +22,7 @@ from confluid import configurable
 from loggair import get_logger
 
 from distilaide._keras import keras
-from distilaide.dncnn.spec import DEPTH, INPUT_SHAPE, KERNEL_SIZE, WIDTH, trainable_parameter_count
+from distilaide.dncnn.spec import BATCH_NORM_UPDATE, DEPTH, INPUT_SHAPE, KERNEL_SIZE, WIDTH, trainable_parameter_count
 
 logger = get_logger(__name__)
 
@@ -85,7 +85,7 @@ class KerasDnCNN(keras.Model):
         # the five-way parameter match.
         for _ in range(self.depth - 2):
             x = keras.layers.Conv2D(self.width, self.kernel_size, padding="same", kernel_initializer=initializer)(x)
-            x = keras.layers.BatchNormalization()(x)
+            x = keras.layers.BatchNormalization(momentum=1.0 - BATCH_NORM_UPDATE)(x)
             x = keras.layers.ReLU()(x)
 
         # Tail: back to the input's channel count. It predicts the NOISE.

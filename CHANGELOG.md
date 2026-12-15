@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- **The shared DnCNN learns at one pace in every framework:** `KerasDnCNN`, `FlaxDnCNN` and `TensorFlowDnCNN` update
+  batch norm's running averages by a tenth per step, as `TorchDnCNN` and `MlxDnCNN` do, instead of a hundredth
+  (`spec.BATCH_NORM_UPDATE`). A short training scores better: 40 epochs on 16 pictures end at a PSNR of 22.3 dB instead
+  of 19.7 (JAX), 23.0 instead of 21.0 (Keras) and 26.3 instead of 21.2 (TensorFlow). A model trained before loads and
+  answers as it did.
+
 ### Added
 - **A JAX or MLX training keeps its model** — `JaxRestorer` and `MlxRestorer` write
   `model.safetensors` into their `checkpoint_dir` after the last epoch, and `FlaxDnCNN` and `MlxDnCNN` read it back

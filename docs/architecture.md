@@ -277,6 +277,9 @@ checked against the CLAIM, not against whichever was written first.
 
 * **All five report 57,635 parameters**, also under custom `depth` / `width`. That number is the only thing
   holding them together: different APIs cannot share code, so the layer order is prose.
+* **Batch norm averages at one pace** (`spec.BATCH_NORM_UPDATE`, passed by all five): the engines' own defaults differ
+  tenfold, which the count does not see, and the slow one scores a short training on averages still near their start
+  (`tests/test_dncnn_spec.py::test_batch_norm_averages_at_the_specs_pace_in_every_implementation`).
 * **Excluding batch norm's running statistics takes a different mechanism per framework:**
 
   | framework | how the running stats are excluded |

@@ -11,11 +11,15 @@ skip. `test_the_agreement_is_not_vacuous` refuses to let the whole file pass on 
 """
 
 import importlib
+from importlib import import_module
 from typing import Any, Dict, List, Tuple
 
+import numpy as np
 import pytest
+import torch
 
 from distilaide.dncnn import spec
+from distilaide.dncnn.spec import BATCH_NORM_UPDATE
 
 #: ``label -> (module, class)``. A list rather than a hard import, because no venv is guaranteed to
 #: carry all five engines — and the machine missing one is exactly where a copy-pasted mistake
@@ -148,3 +152,53 @@ def test_the_agreement_is_not_vacuous() -> None:
         f"only {sorted(available)} could be imported — the cross-framework claim needs at least two. "
         "Install another engine's extra before trusting this file."
     )
+
+
+def _running_mean(engine: str, model: Any, x: np.ndarray) -> np.ndarray:
+    """A batch norm's running mean after one more forward pass in training mode over ``x`` (``[N, H, W, C]``)."""
+    model.solidify()
+    if engine == "torch":
+        model.train()(torch.from_numpy(x.transpose(0, 3, 1, 2)))
+        return np.array(next(b for name, b in model.named_buffers() if name.endswith("running_mean")))
+    if engine == "keras":
+        import keras
+
+        model(keras.ops.convert_to_tensor(x), training=True)
+        mean = next(v for v in model.non_trainable_variables if "moving_mean" in v.path)
+        return np.array(keras.ops.convert_to_numpy(mean))
+    if engine == "mlx":
+        import mlx.core as mx
+        from mlx.utils import tree_flatten
+
+        model.train()
+        mx.eval(model(mx.array(x)))
+        parameters: Any = tree_flatten(model.parameters())
+        return np.array(next(v for name, v in parameters if name.endswith("running_mean")))
+    model(x, training=True)
+    if engine == "flax":
+        from flax import nnx
+
+        state = nnx.to_flat_state(nnx.state(model, nnx.BatchStat))
+        return np.array(next(v.get_value() for path, v in state if path[-1] == "mean"))
+    return np.array(next(v for v in model.variables if "moving_mean" in v.name))
+
+
+@pytest.mark.parametrize("engine, module, name", [
+    ("torch", "torch_dncnn", "TorchDnCNN"),
+    ("keras", "keras_dncnn", "KerasDnCNN"),
+    ("tensorflow", "tensorflow_dncnn", "TensorFlowDnCNN"),
+    ("flax", "flax_dncnn", "FlaxDnCNN"),
+    ("mlx", "mlx_dncnn", "MlxDnCNN"),
+])  # fmt: skip
+def test_batch_norm_averages_at_the_specs_pace_in_every_implementation(engine: str, module: str, name: str) -> None:
+    """Every engine has a default of its own, and the parameter count does not see it.
+
+    The same batch twice moves the mean by ``u * b``, then by ``(1 - u) * u * b`` more: the ratio is the pace alone,
+    whatever the weights.
+    """
+    pytest.importorskip("mlx.core" if engine == "mlx" else engine)
+    model = getattr(import_module(f"distilaide.dncnn.{module}"), name)(input_shape=(16, 16, 3))
+    x = np.random.default_rng(0).random((2, 16, 16, 3)).astype("float32")
+    once, twice = _running_mean(engine, model, x), _running_mean(engine, model, x)
+    assert np.abs(once).max() > 0
+    np.testing.assert_allclose(twice, once * (2 - BATCH_NORM_UPDATE), rtol=1e-3, atol=1e-6)

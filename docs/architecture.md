@@ -54,7 +54,7 @@ noisy photograph has no noise-free twin.
 
 ```yaml
 preprocess:                                          # torch chain
-  - !class:recordstream.ops.image.ConvertToImage {field: image, width: 192, height: 192}
+  - !class:recordstream.ops.image.ConvertToImage {keys: {array: image}, width: 192, height: 192}
   - !class:recordstream.ops.structure.CopyField  {src: image, dst: target}
   - !class:albumentations.Compose                    # the seed's carrier: record 10
     seed: 0
@@ -66,7 +66,7 @@ preprocess:                                          # torch chain
 
 keras: !scope:framework=keras
   preprocess:                                        # channels-last: scale ABOVE the copy
-    - !class:recordstream.ops.image.ConvertToImage {field: image, width: 192, height: 192}
+    - !class:recordstream.ops.image.ConvertToImage {keys: {array: image}, width: 192, height: 192}
     - !class:albumentations.Normalize {mean: [0.0, 0.0, 0.0], std: [1.0, 1.0, 1.0], max_pixel_value: 255.0}
     - !class:recordstream.ops.structure.CopyField  {src: image, dst: target}
     # ... the seeded GaussNoise Compose, as above

@@ -207,7 +207,7 @@ tensorflow: !scope:framework=tensorflow
     input_shape: [192, 192, 3]
   preprocess:
     - !class:recordstream.ops.image.ConvertToImage
-      field: image
+      keys: {array: image}
       width: 192
       height: 192
       colormap: gray

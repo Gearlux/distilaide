@@ -35,7 +35,7 @@ def _example_chain(sigma: float = 0.1, size: int = 32) -> list:
     copy, everything that degrades only the input goes below it.
     """
     return [
-        ConvertToImage(field="image", width=size, height=size, colormap="gray"),
+        ConvertToImage(keys={"array": "image"}, width=size, height=size, colormap="gray"),
         CopyField(src="image", dst="target"),
         A.GaussNoise(std_range=(sigma, sigma), mean_range=(0.0, 0.0), per_channel=True, p=1.0),
         Scale(),
@@ -128,7 +128,7 @@ def test_the_resize_happens_before_the_copy() -> None:
 def test_a_resize_after_the_copy_would_unpair_the_record() -> None:
     """The counterfactual, executed — so the rule above is evidence rather than assertion."""
     broken = [
-        ConvertToImage(field="image", width=48, height=48, colormap="gray"),
+        ConvertToImage(keys={"array": "image"}, width=48, height=48, colormap="gray"),
         CopyField(src="image", dst="target"),
         A.Resize(height=16, width=16),  # AFTER the copy: reaches `image` only
         Scale(),

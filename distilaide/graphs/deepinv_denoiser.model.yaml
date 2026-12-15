@@ -17,9 +17,9 @@ flow:
   copy:
     op: !class:recordstream.ops.structure.CopyField {src: image, dst: model_input}
   rgb:                                       # the picture as RGB uint8, not yet resized
-    op: !class:recordstream.ops.image.ConvertToImage {field: model_input, output: model_input, width: null, height: null}
+    op: !class:recordstream.ops.image.ConvertToImage {keys: {array: model_input, image: model_input}, width: null, height: null}
   resize:                                    # 192x192, the mapping written into the record's frames
-    op: !class:recordstream.ops.target.ResizeDetection {width: 192, height: 192, input_key: model_input, frame: model}
+    op: !class:recordstream.ops.target.ResizeDetection {keys: {image: model_input}, width: 192, height: 192, frame: model}
   scale:                                     # uint8 0..255 -> float32 0..1
     op: !class:recordstream.ops.numpy.Scale {field: model_input}
   tensor:                                    # HWC -> CHW: what the denoiser is handed

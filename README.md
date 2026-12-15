@@ -67,7 +67,7 @@ noise_sigma: 0.1          # sigma 25 on the 0-255 scale the literature quotes
 
 preprocess:
   - !class:recordstream.ops.image.ConvertToImage      # 1. resize — BOTH halves inherit this
-    field: image
+    keys: {array: image}
     width: 192
     height: 192
 

@@ -65,7 +65,7 @@ preprocess:
   #    sanity check with *"the image height must be larger than 160"*. DnCNN itself is fully
   #    convolutional and would take any size.
   - !class:recordstream.ops.image.ConvertToImage
-    field: image
+    keys: {array: image}
     width: 192
     height: 192
     colormap: gray   # only consulted for 2-D inputs; an RGB photo passes through as-is
@@ -270,7 +270,7 @@ keras: !scope:framework=keras
     input_shape: [192, 192, 3]
   preprocess:
     - !class:recordstream.ops.image.ConvertToImage
-      field: image
+      keys: {array: image}
       width: 192
       height: 192
       colormap: gray
@@ -321,7 +321,7 @@ tensorflow: !scope:framework=tensorflow
     input_shape: [192, 192, 3]
   preprocess:
     - !class:recordstream.ops.image.ConvertToImage
-      field: image
+      keys: {array: image}
       width: 192
       height: 192
       colormap: gray
@@ -371,7 +371,7 @@ jax: !scope:framework=jax
     input_shape: [192, 192, 3]
   preprocess:
     - !class:recordstream.ops.image.ConvertToImage
-      field: image
+      keys: {array: image}
       width: 192
       height: 192
       colormap: gray
@@ -412,7 +412,7 @@ mlx: !scope:framework=mlx
     input_shape: [192, 192, 3]
   preprocess:
     - !class:recordstream.ops.image.ConvertToImage
-      field: image
+      keys: {array: image}
       width: 192
       height: 192
       colormap: gray

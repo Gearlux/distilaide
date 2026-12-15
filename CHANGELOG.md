@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **A JAX or MLX training keeps its model** — `JaxRestorer` and `MlxRestorer` write
+  `model.safetensors` into their `checkpoint_dir` after the last epoch, and `FlaxDnCNN` and `MlxDnCNN` read it back
+  through `checkpoint_path`. `distilaide[jax]` installs `safetensors`.
 - **A deepinv denoiser as a model package with stages** — `distilaide/graphs/deepinv_denoiser.model.yaml` runs the
   denoiser on one record: the picture prepared as the training example prepares the model's input (the same pixels,
   without the noise), the denoiser, and the restored picture; beside them the activations of the network's middle

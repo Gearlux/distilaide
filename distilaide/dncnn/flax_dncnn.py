@@ -14,11 +14,13 @@ Randomness is EXPLICIT in NNX — the module carries its own ``nnx.Rngs`` — wh
 ``seed`` knob mean something here rather than depending on a global.
 """
 
-from typing import Any, Optional, Tuple
+from typing import Any, List, Optional, Tuple
 
 from confluid import configurable
 from flax import nnx
 from loggair import get_logger
+from matrainer.jax.checkpoint import load_weights
+from matrainer.uri import ModelRef, file_model_ref
 
 from distilaide.dncnn.spec import DEPTH, INPUT_SHAPE, KERNEL_SIZE, WIDTH, trainable_parameter_count
 
@@ -69,6 +71,8 @@ class FlaxDnCNN(nnx.Module):
         width: Feature channels in every hidden layer.
         kernel_size: Square conv kernel; ``padding="SAME"`` keeps the spatial size.
         seed: Seed for the module's own ``nnx.Rngs`` — explicit randomness, so this reproduces.
+        checkpoint_path: The ``model.safetensors`` a training kept, loaded after the build; ``""`` = none.
+            It must hold this very network: other widths or another class count are refused.
     """
 
     def __init__(
@@ -78,12 +82,14 @@ class FlaxDnCNN(nnx.Module):
         width: int = WIDTH,
         kernel_size: int = KERNEL_SIZE,
         seed: int = 0,
+        checkpoint_path: str = "",
     ) -> None:
         self.input_shape = tuple(input_shape)
         self.depth = int(depth)
         self.width = int(width)
         self.kernel_size = int(kernel_size)
         self.seed = int(seed)
+        self.checkpoint_path = checkpoint_path
         # `nnx.data(None)` and NOT a bare `None`: an attribute first assigned `None` becomes STATIC
         # in NNX's pytree, and assigning a Module to it later RAISES *"Cannot assign data value …
         # to static attribute"*. Wrapping it is what keeps zero-arg construction compatible with
@@ -100,7 +106,14 @@ class FlaxDnCNN(nnx.Module):
         if self._model is None:
             self._model = _DnCNN(self.in_channels, self.depth, self.width, self.kernel_size, nnx.Rngs(params=self.seed))
             logger.debug(f"Built the shared DnCNN spec in flax.nnx (depth={self.depth}, width={self.width}).")
+            if self.checkpoint_path:
+                load_weights(self, self.checkpoint_path)
         return self._model
+
+    @property
+    def model_refs(self) -> List[ModelRef]:
+        """The weights this network loads — see :mod:`matrainer.uri`. Trained from scratch, it loads none."""
+        return [file_model_ref(self.checkpoint_path)] if self.checkpoint_path else []
 
     @property
     def model(self) -> "_DnCNN":

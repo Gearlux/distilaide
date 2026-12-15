@@ -16,12 +16,14 @@ Two MLX facts shape this file, and both are the reason the obvious spelling is w
   flag filter. Without it the five-way match breaks.
 """
 
-from typing import Any, Optional, Tuple
+from typing import Any, List, Optional, Tuple
 
 import mlx.core as mx
 import mlx.nn as nn
 from confluid import configurable
 from loggair import get_logger
+from matrainer.mlx.checkpoint import load_weights
+from matrainer.uri import ModelRef, file_model_ref
 
 from distilaide.dncnn.spec import DEPTH, INPUT_SHAPE, KERNEL_SIZE, WIDTH, trainable_parameter_count
 
@@ -74,6 +76,8 @@ class MlxDnCNN(nn.Module):
         width: Feature channels in every hidden layer.
         kernel_size: Square conv kernel; ``padding`` keeps the spatial size.
         seed: Weight-init seed, for a reproducible comparison.
+        checkpoint_path: The ``model.safetensors`` a training kept, loaded after the build; ``""`` = none.
+            It must hold this very network: other widths or another class count are refused.
 
     Attributes:
         net: The built network. **PUBLIC on purpose** — see the module docstring: MLX filters
@@ -88,6 +92,7 @@ class MlxDnCNN(nn.Module):
         width: int = WIDTH,
         kernel_size: int = KERNEL_SIZE,
         seed: int = 0,
+        checkpoint_path: str = "",
     ) -> None:
         super().__init__()
         self.input_shape = tuple(input_shape)
@@ -95,6 +100,7 @@ class MlxDnCNN(nn.Module):
         self.width = int(width)
         self.kernel_size = int(kernel_size)
         self.seed = int(seed)
+        self.checkpoint_path = checkpoint_path
         self.net: Optional[_DnCNN] = None
 
     @property
@@ -108,7 +114,14 @@ class MlxDnCNN(nn.Module):
             mx.random.seed(self.seed)
             self.net = _DnCNN(self.in_channels, self.depth, self.width, self.kernel_size)
             logger.debug(f"Built the shared DnCNN spec in mlx.nn (depth={self.depth}, width={self.width}).")
+            if self.checkpoint_path:
+                load_weights(self, self.checkpoint_path)
         return self.net
+
+    @property
+    def model_refs(self) -> List[ModelRef]:
+        """The weights this network loads — see :mod:`matrainer.uri`. Trained from scratch, it loads none."""
+        return [file_model_ref(self.checkpoint_path)] if self.checkpoint_path else []
 
     @property
     def model(self) -> "_DnCNN":

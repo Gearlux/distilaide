@@ -1,7 +1,12 @@
 """``DeepInvModel`` names the weight artifacts it loads (``matrainer.uri``)."""
 
+from importlib import import_module
 from pathlib import Path
+from typing import Any, Dict
 
+import numpy as np
+import pytest
+from confluid import PartialClass
 from matrainer.uri import model_refs
 
 from distilaide import DeepInvModel
@@ -45,3 +50,34 @@ def test_asking_does_not_build_the_model() -> None:
     # The lazy cache is `restorer`, deliberately NOT `model` (see the class docstring on how the
     # Lightning `model.` prefix strip would chew through a slot of that name).
     assert model.restorer is None
+
+
+@pytest.mark.parametrize(
+    "framework, trainer, network",
+    [("jax", "distilaide.jax_restorer.JaxRestorer", "distilaide.dncnn.flax_dncnn.FlaxDnCNN"),
+     ("mlx.core", "distilaide.mlx_restorer.MlxRestorer", "distilaide.dncnn.mlx_dncnn.MlxDnCNN")],
+)  # fmt: skip
+def test_a_kept_model_scores_as_it_did_after_its_training(
+    framework: str, trainer: str, network: str, tmp_path: Path
+) -> None:
+    """Read back by a run of its own, through the network's ``checkpoint_path``: the same scores, and a named weight."""
+    pytest.importorskip(framework)
+    Trainer, Network = (getattr(import_module(d.rpartition(".")[0]), d.rpartition(".")[2]) for d in (trainer, network))
+    rng = np.random.default_rng(0)
+    records = [{"image": rng.random((16, 16, 3)).astype("float32")} for _ in range(4)]
+    for record in records:
+        record["target"] = record["image"] * 0.5
+    size: Dict[str, Any] = {"input_shape": (16, 16, 3), "depth": 3, "width": 4}
+
+    trained = Trainer(
+        model=PartialClass(Network, **size), train_set=records, max_epochs=1, batch_size=2, checkpoint_dir=str(tmp_path)
+    )
+    trained.val_set = records
+    trained.run()
+
+    file = tmp_path / "model.safetensors"
+    again = Trainer(model=PartialClass(Network, **size, checkpoint_path=str(file)), task="evaluate", batch_size=2)
+    again.val_set = records
+    again.run()
+    assert again.computed_metrics == {k: pytest.approx(v) for k, v in trained.computed_metrics.items() if "val/" in k}
+    assert [(r.uri, r.role) for r in model_refs(again.model)] == [(file.resolve().as_uri(), "checkpoint")]

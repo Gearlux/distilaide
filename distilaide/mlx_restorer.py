@@ -82,6 +82,8 @@ class MlxRestorer(RestorationBase, MlxLoopRunnable):
         trackers / experiment_name / run_name: tracking identity and sinks.
         input_key / target_key: Record keys for the degraded image and the clean target.
         metric_names: How recorded metrics are named.
+        checkpoint_dir: Directory for ``model.safetensors``, the weights after the last epoch; the network's
+            ``checkpoint_path`` reads them back. ``None`` writes none.
 
     Post-construction slots (YAML / broadcasting): ``val_set``, ``predictions_sink``,
     ``metrics_sidecar_path``.
@@ -109,6 +111,7 @@ class MlxRestorer(RestorationBase, MlxLoopRunnable):
         input_key: str = "image",
         target_key: str = "target",
         metric_names: Optional[Partial[MetricNames]] = None,
+        checkpoint_dir: Optional[str] = None,
     ) -> None:
         super().__init__(
             model=model,
@@ -130,6 +133,7 @@ class MlxRestorer(RestorationBase, MlxLoopRunnable):
             input_key=input_key,
             target_key=target_key,
             metric_names=metric_names,
+            checkpoint_dir=checkpoint_dir,
         )
         self.data_range = float(data_range)
 
